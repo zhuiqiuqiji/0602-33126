@@ -1,30 +1,54 @@
 <template>
-  <div class="pet-container" :class="{ 'pet-sick': state.isSick, 'pet-happy': isHappy, 'pet-sad': isSad }">
+  <div 
+    class="pet-container" 
+    :class="{ 'pet-sick': state.isSick, 'pet-happy': isHappy, 'pet-sad': isSad }"
+    :style="containerStyle"
+  >
+    <div class="pet-name-tag">
+      <span class="name">{{ state.petName }}</span>
+      <span class="gen" v-if="state.generation > 1">第{{ state.generation }}代</span>
+    </div>
+    <div class="behavior-tag" v-if="!state.isDead && !state.isRunAway && state.stage !== 'egg'">
+      {{ aiBehaviorName }}
+    </div>
+
     <div v-if="state.isDead" class="pet-dead">
       <div class="tombstone">
         <div class="tombstone-top">R.I.P</div>
         <div class="tombstone-body"></div>
       </div>
-      <p class="dead-text">宠物已离开...</p>
+      <p class="dead-text">{{ state.petName }} 已离开...</p>
+      <button class="legacy-btn" v-if="canHaveOffspring" @click="$emit('createOffspring')">
+        🌱 孕育后代
+      </button>
     </div>
+
     <div v-else-if="state.isRunAway" class="pet-runaway">
       <div class="footprints">👣</div>
       <p class="runaway-text">宠物离家出走了...</p>
     </div>
-    <div v-else class="pet-sprite" :class="['stage-' + state.stage]">
+
+    <div v-else class="pet-sprite" :class="['stage-' + state.stage, 'ai-' + aiBehavior]">
       <div v-if="state.stage === 'egg'" class="egg">
-        <div class="egg-body"></div>
+        <div class="egg-body" :style="eggStyle"></div>
         <div class="egg-shine"></div>
         <div v-if="state.age > 15" class="egg-crack crack1"></div>
         <div v-if="state.age > 20" class="egg-crack crack2"></div>
         <div v-if="state.age > 25" class="egg-crack crack3"></div>
       </div>
-      <div v-else class="pet-body">
-        <div class="ears">
-          <div class="ear ear-left"></div>
-          <div class="ear ear-right"></div>
+
+      <div v-else class="pet-body" :style="petBodyStyle">
+        <div class="pet-decorations">
+          <div v-for="dec in visibleDecorations" :key="dec.id" class="pet-decoration" :style="dec.style">
+            {{ dec.icon }}
+          </div>
         </div>
-        <div class="head">
+
+        <div class="ears">
+          <div class="ear ear-left" :style="earStyle"></div>
+          <div class="ear ear-right" :style="earStyle"></div>
+        </div>
+        <div class="head" :style="headStyle">
           <div class="eyes">
             <div class="eye eye-left">
               <div class="pupil"></div>
@@ -40,28 +64,91 @@
           <div v-if="state.stage !== 'baby'" class="cheek cheek-left"></div>
           <div v-if="state.stage !== 'baby'" class="cheek cheek-right"></div>
         </div>
-        <div class="body">
-          <div class="belly"></div>
+        <div class="body" :style="bodyStyle">
+          <div class="belly" :style="bellyStyle"></div>
         </div>
         <div class="limbs">
-          <div class="arm arm-left"></div>
-          <div class="arm arm-right"></div>
-          <div class="leg leg-left"></div>
-          <div class="leg leg-right"></div>
+          <div class="arm arm-left" :style="limbStyle"></div>
+          <div class="arm arm-right" :style="limbStyle"></div>
+          <div class="leg leg-left" :style="limbStyle"></div>
+          <div class="leg leg-right" :style="limbStyle"></div>
         </div>
         <div v-if="state.stage === 'old'" class="walking-stick"></div>
       </div>
     </div>
+
     <div v-if="message" class="pet-message">{{ message }}</div>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import { PET_TYPE_DATA } from '../data/petTypes'
 
 const props = defineProps({
   state: Object,
-  message: String
+  message: String,
+  aiBehavior: String,
+  aiBehaviorName: String,
+  equippedDecorations: Object,
+  background: Object
+})
+
+defineEmits(['createOffspring'])
+
+const petTypeData = computed(() => PET_TYPE_DATA[props.state.petType] || PET_TYPE_DATA.cat)
+const colors = computed(() => petTypeData.value.colors)
+
+const canHaveOffspring = computed(() => {
+  return props.state.stage === 'old' && props.state.isDead
+})
+
+const containerStyle = computed(() => ({
+  background: props.background?.gradient || 'linear-gradient(180deg, #e8f4fd 0%, #d0e8f7 100%)',
+  borderColor: props.background?.borderColor || '#5a8fc7'
+}))
+
+const eggStyle = computed(() => ({
+  background: `linear-gradient(135deg, ${colors.value.secondary} 0%, ${colors.value.primary} 50%, ${colors.value.accent} 100%)`,
+  borderColor: colors.value.accent
+}))
+
+const petBodyStyle = computed(() => ({}))
+
+const earStyle = computed(() => ({
+  background: `linear-gradient(135deg, ${colors.value.primary} 0%, ${colors.value.accent} 100%)`,
+  borderColor: colors.value.accent
+}))
+
+const headStyle = computed(() => ({
+  background: `linear-gradient(135deg, ${colors.value.secondary} 0%, ${colors.value.primary} 100%)`,
+  borderColor: colors.value.accent
+}))
+
+const bodyStyle = computed(() => ({
+  background: `linear-gradient(135deg, ${colors.value.secondary} 0%, ${colors.value.primary} 100%)`,
+  borderColor: colors.value.accent
+}))
+
+const bellyStyle = computed(() => ({
+  background: `linear-gradient(180deg, ${lightenColor(colors.value.secondary, 10)} 0%, ${colors.value.secondary} 100%)`
+}))
+
+const limbStyle = computed(() => ({
+  background: `linear-gradient(135deg, ${colors.value.secondary} 0%, ${colors.value.primary} 100%)`,
+  borderColor: colors.value.accent
+}))
+
+const visibleDecorations = computed(() => {
+  const result = []
+  if (props.equippedDecorations) {
+    Object.values(props.equippedDecorations).forEach(dec => {
+      if (dec && dec.icon) {
+        result.push(dec)
+      }
+    })
+  }
+  return result
 })
 
 const isHappy = computed(() => {
@@ -83,6 +170,20 @@ const isSad = computed(() => {
     props.state.stage !== 'egg'
   )
 })
+
+function lightenColor(color, percent) {
+  const num = parseInt(color.replace('#', ''), 16)
+  const amt = Math.round(2.55 * percent)
+  const R = (num >> 16) + amt
+  const G = (num >> 8 & 0x00FF) + amt
+  const B = (num & 0x0000FF) + amt
+  return '#' + (
+    0x1000000 +
+    (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+    (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+    (B < 255 ? (B < 1 ? 0 : B) : 255)
+  ).toString(16).slice(1)
+}
 </script>
 
 <style scoped>
@@ -92,9 +193,8 @@ const isSad = computed(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 220px;
-  height: 260px;
-  background: linear-gradient(180deg, #e8f4fd 0%, #d0e8f7 100%);
+  width: 260px;
+  height: 300px;
   border-radius: 16px;
   border: 4px solid #5a8fc7;
   box-shadow: inset 0 4px 12px rgba(90, 143, 199, 0.3), 0 6px 20px rgba(0, 0, 0, 0.15);
@@ -102,10 +202,49 @@ const isSad = computed(() => {
   overflow: hidden;
 }
 
+.pet-name-tag {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+  z-index: 5;
+}
+
+.pet-name-tag .name {
+  color: #333;
+}
+
+.pet-name-tag .gen {
+  background: #9c27b0;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 8px;
+  font-size: 10px;
+}
+
+.behavior-tag {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  color: #666;
+  z-index: 5;
+}
+
 .pet-sprite {
   position: relative;
   width: 160px;
-  height: 180px;
+  height: 200px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -116,12 +255,25 @@ const isSad = computed(() => {
   animation: sick 0.5s ease-in-out infinite;
 }
 
-.pet-happy .pet-sprite {
+.pet-happy .pet-sprite,
+.ai-dancing {
   animation: happy 0.8s ease-in-out infinite;
 }
 
 .pet-sad .pet-sprite {
   animation: sad 3s ease-in-out infinite;
+}
+
+.ai-sleeping {
+  animation: sleeping 4s ease-in-out infinite;
+}
+
+.ai-playing {
+  animation: playing 1s ease-in-out infinite;
+}
+
+.ai-exploring {
+  animation: exploring 2s ease-in-out infinite;
 }
 
 @keyframes idle {
@@ -145,6 +297,21 @@ const isSad = computed(() => {
   50% { transform: translateY(4px); }
 }
 
+@keyframes sleeping {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(2px) rotate(-2deg); }
+}
+
+@keyframes playing {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+
+@keyframes exploring {
+  0%, 100% { transform: translateX(-8px); }
+  50% { transform: translateX(8px); }
+}
+
 .egg {
   position: relative;
   width: 90px;
@@ -160,7 +327,6 @@ const isSad = computed(() => {
 .egg-body {
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #fff5e1 0%, #ffe0b3 50%, #ffcc80 100%);
   border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
   box-shadow: inset -8px -8px 16px rgba(200, 150, 80, 0.3), 0 6px 12px rgba(0, 0, 0, 0.15);
   border: 3px solid #d4a574;
@@ -210,7 +376,29 @@ const isSad = computed(() => {
 .pet-body {
   position: relative;
   width: 140px;
-  height: 170px;
+  height: 190px;
+}
+
+.pet-decorations {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.pet-decoration {
+  position: absolute;
+  font-size: 28px;
+  filter: drop-shadow(1px 1px 2px rgba(0, 0, 0, 0.2));
+  animation: decoration-bounce 2s ease-in-out infinite;
+}
+
+@keyframes decoration-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
 }
 
 .ears {
@@ -227,7 +415,6 @@ const isSad = computed(() => {
 .ear {
   width: 30px;
   height: 35px;
-  background: linear-gradient(135deg, #ffb347 0%, #ff8c42 100%);
   border-radius: 50% 50% 30% 30%;
   border: 2px solid #cc6633;
 }
@@ -247,7 +434,6 @@ const isSad = computed(() => {
   transform: translateX(-50%);
   width: 100px;
   height: 90px;
-  background: linear-gradient(135deg, #ffcc80 0%, #ffb347 100%);
   border-radius: 50%;
   border: 3px solid #cc6633;
 }
@@ -266,8 +452,8 @@ const isSad = computed(() => {
 .stage-old .head {
   width: 95px;
   height: 85px;
-  background: linear-gradient(135deg, #d4d4d4 0%, #a8a8a8 100%);
-  border-color: #666;
+  background: linear-gradient(135deg, #d4d4d4 0%, #a8a8a8 100%) !important;
+  border-color: #666 !important;
 }
 
 .eyes {
@@ -315,14 +501,26 @@ const isSad = computed(() => {
   height: 6px;
 }
 
-.pet-happy .eye {
+.pet-happy .eye,
+.ai-dancing .eye {
   height: 4px;
   border-radius: 50% 50% 0 0;
   border-bottom: none;
   background: transparent;
 }
 
-.pet-happy .pupil {
+.pet-happy .pupil,
+.ai-dancing .pupil {
+  display: none;
+}
+
+.ai-sleeping .eye {
+  height: 2px;
+  background: #333;
+  border-radius: 2px;
+}
+
+.ai-sleeping .pupil {
   display: none;
 }
 
@@ -429,7 +627,6 @@ const isSad = computed(() => {
   transform: translateX(-50%);
   width: 80px;
   height: 55px;
-  background: linear-gradient(135deg, #ffcc80 0%, #ffb347 100%);
   border-radius: 40% 40% 45% 45%;
   border: 3px solid #cc6633;
 }
@@ -441,8 +638,8 @@ const isSad = computed(() => {
 }
 
 .stage-old .body {
-  background: linear-gradient(135deg, #d4d4d4 0%, #a8a8a8 100%);
-  border-color: #666;
+  background: linear-gradient(135deg, #d4d4d4 0%, #a8a8a8 100%) !important;
+  border-color: #666 !important;
 }
 
 .belly {
@@ -452,7 +649,6 @@ const isSad = computed(() => {
   transform: translateX(-50%);
   width: 50px;
   height: 35px;
-  background: linear-gradient(180deg, #ffe8cc 0%, #ffd9b3 100%);
   border-radius: 50%;
 }
 
@@ -474,7 +670,6 @@ const isSad = computed(() => {
   top: 100px;
   width: 18px;
   height: 32px;
-  background: linear-gradient(135deg, #ffcc80 0%, #ffb347 100%);
   border-radius: 50%;
   border: 2px solid #cc6633;
 }
@@ -486,8 +681,8 @@ const isSad = computed(() => {
 }
 
 .stage-old .arm {
-  background: linear-gradient(135deg, #d4d4d4 0%, #a8a8a8 100%);
-  border-color: #666;
+  background: linear-gradient(135deg, #d4d4d4 0%, #a8a8a8 100%) !important;
+  border-color: #666 !important;
 }
 
 .arm-left {
@@ -508,11 +703,13 @@ const isSad = computed(() => {
   right: 22px;
 }
 
-.pet-happy .arm-left {
+.pet-happy .arm-left,
+.ai-dancing .arm-left {
   animation: wave-left 0.4s ease-in-out infinite;
 }
 
-.pet-happy .arm-right {
+.pet-happy .arm-right,
+.ai-dancing .arm-right {
   animation: wave-right 0.4s ease-in-out infinite;
 }
 
@@ -531,7 +728,6 @@ const isSad = computed(() => {
   bottom: 5px;
   width: 22px;
   height: 20px;
-  background: linear-gradient(135deg, #ffcc80 0%, #ffb347 100%);
   border-radius: 50%;
   border: 2px solid #cc6633;
 }
@@ -542,8 +738,8 @@ const isSad = computed(() => {
 }
 
 .stage-old .leg {
-  background: linear-gradient(135deg, #d4d4d4 0%, #a8a8a8 100%);
-  border-color: #666;
+  background: linear-gradient(135deg, #d4d4d4 0%, #a8a8a8 100%) !important;
+  border-color: #666 !important;
 }
 
 .leg-left {
@@ -591,6 +787,7 @@ const isSad = computed(() => {
   justify-content: center;
   width: 100%;
   height: 100%;
+  gap: 12px;
 }
 
 .tombstone {
@@ -624,10 +821,26 @@ const isSad = computed(() => {
 }
 
 .dead-text, .runaway-text {
-  margin-top: 16px;
   color: #666;
   font-size: 14px;
   text-align: center;
+}
+
+.legacy-btn {
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+  border: 2px solid #388e3c;
+  border-radius: 10px;
+  color: white;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.legacy-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(67, 160, 71, 0.4);
 }
 
 .footprints {
@@ -642,7 +855,7 @@ const isSad = computed(() => {
 
 .pet-message {
   position: absolute;
-  top: 10px;
+  top: 40px;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(255, 255, 255, 0.95);
