@@ -258,11 +258,6 @@ const isSad = computed(() => {
   top: 25px;
 }
 
-.stage-youth .head {
-  width: 95px;
-  height: 85px;
-}
-
 .stage-adult .head {
   width: 100px;
   height: 90px;

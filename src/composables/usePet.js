@@ -3,7 +3,6 @@ import { reactive, computed, ref } from 'vue'
 export const STAGES = {
   EGG: 'egg',
   BABY: 'baby',
-  YOUTH: 'youth',
   ADULT: 'adult',
   OLD: 'old'
 }
@@ -11,7 +10,6 @@ export const STAGES = {
 export const STAGE_NAMES = {
   egg: '蛋',
   baby: '幼年',
-  youth: '少年',
   adult: '成年',
   old: '老年'
 }
@@ -19,9 +17,8 @@ export const STAGE_NAMES = {
 export const STAGE_AGE = {
   egg: 0,
   baby: 30,
-  youth: 120,
-  adult: 300,
-  old: 600
+  adult: 120,
+  old: 300
 }
 
 export function usePet() {
@@ -65,8 +62,6 @@ export function usePet() {
       state.stage = STAGES.OLD
     } else if (state.age >= STAGE_AGE.adult) {
       state.stage = STAGES.ADULT
-    } else if (state.age >= STAGE_AGE.youth) {
-      state.stage = STAGES.YOUTH
     } else if (state.age >= STAGE_AGE.baby) {
       state.stage = STAGES.BABY
     } else {
@@ -88,8 +83,6 @@ export function usePet() {
       return
     }
     state.happiness = clamp(state.happiness + 25)
-    state.hunger = clamp(state.hunger - 10)
-    state.cleanliness = clamp(state.cleanliness - 5)
     showMessage('🎮 玩耍中！宠物很开心~')
   }
 
@@ -118,20 +111,26 @@ export function usePet() {
   function tick() {
     if (state.isRunAway || state.isDead) return
 
-    state.age += 1
+    const now = Date.now()
+    const deltaMs = now - state.lastUpdate
+    state.lastUpdate = now
+
+    const delta = deltaMs / 1000
+
+    state.age += delta
 
     if (state.stage !== STAGES.EGG) {
-      state.hunger = clamp(state.hunger - 1)
-      state.happiness = clamp(state.happiness - 0.8)
-      state.cleanliness = clamp(state.cleanliness - 0.6)
+      state.hunger = clamp(state.hunger - 1 * delta)
+      state.happiness = clamp(state.happiness - 0.8 * delta)
+      state.cleanliness = clamp(state.cleanliness - 0.6 * delta)
     }
 
     if (state.hunger < 20 || state.cleanliness < 20) {
-      state.health = clamp(state.health - 0.5)
+      state.health = clamp(state.health - 0.5 * delta)
     }
 
     if (state.happiness < 20) {
-      state.health = clamp(state.health - 0.3)
+      state.health = clamp(state.health - 0.3 * delta)
     }
 
     if (state.health < 30 && !state.isSick && state.stage !== STAGES.EGG) {
@@ -140,8 +139,8 @@ export function usePet() {
     }
 
     if (state.isSick) {
-      state.health = clamp(state.health - 0.8)
-      state.happiness = clamp(state.happiness - 0.5)
+      state.health = clamp(state.health - 0.8 * delta)
+      state.happiness = clamp(state.happiness - 0.5 * delta)
     }
 
     if (state.health <= 0) {

@@ -132,7 +132,6 @@ function getStatusClass(value) {
 
 .stage-egg { background: linear-gradient(135deg, #ffd89b 0%, #f5a623 100%); }
 .stage-baby { background: linear-gradient(135deg, #a8e6cf 0%, #56c596 100%); }
-.stage-youth { background: linear-gradient(135deg, #87ceeb 0%, #4a90d9 100%); }
 .stage-adult { background: linear-gradient(135deg, #dda0dd 0%, #9966cc 100%); }
 .stage-old { background: linear-gradient(135deg, #b0b0b0 0%, #707070 100%); }
 
