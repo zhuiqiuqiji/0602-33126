@@ -342,7 +342,7 @@ function handleExportSave(slotIndex) {
   saveSystem.exportSave(slotIndex)
 }
 
-function handleImportSave({ file, slotIndex }) {
+function handleImportSave(file, slotIndex) {
   saveSystem.importSave(file, slotIndex)
     .then(() => showToast('导入成功！', 'success'))
     .catch(() => showToast('导入失败', 'warning'))

@@ -112,7 +112,7 @@ export function usePet() {
   function feed() {
     if (state.isRunAway || state.isDead) return
     const bonus = ai.getAffectionBonus('feed')
-    state.hunger = clamp(applyBonus(25 * bonus, 'hunger'))
+    state.hunger = clamp(state.hunger + applyBonus(25 * bonus, 'hunger'))
     state.happiness = clamp(state.happiness + 5 * bonus)
     state.coins += 5
     state.totalInteractions++
@@ -127,7 +127,7 @@ export function usePet() {
       return
     }
     const bonus = ai.getAffectionBonus('play')
-    state.happiness = clamp(applyBonus(25 * bonus, 'happiness'))
+    state.happiness = clamp(state.happiness + applyBonus(25 * bonus, 'happiness'))
     state.coins += 8
     state.totalInteractions++
     ai.recordAction('play')
@@ -141,7 +141,7 @@ export function usePet() {
       return
     }
     const bonus = ai.getAffectionBonus('bath')
-    state.cleanliness = clamp(applyBonus(30 * bonus, 'cleanliness'))
+    state.cleanliness = clamp(state.cleanliness + applyBonus(30 * bonus, 'cleanliness'))
     state.happiness = clamp(state.happiness + 5 * bonus)
     state.coins += 5
     state.totalInteractions++
@@ -156,7 +156,7 @@ export function usePet() {
       return
     }
     const bonus = ai.getAffectionBonus('heal')
-    state.health = clamp(applyBonus(30 * bonus, 'health'))
+    state.health = clamp(state.health + applyBonus(30 * bonus, 'health'))
     state.isSick = false
     state.coins += 3
     state.totalInteractions++

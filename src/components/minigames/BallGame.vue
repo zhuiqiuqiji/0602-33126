@@ -64,6 +64,7 @@ const catchEffect = ref(null)
 
 let gameLoop = null
 let ballSpawnInterval = null
+let timer = null
 let ballIdCounter = 0
 
 function startGame() {
@@ -96,10 +97,11 @@ function startGame() {
     })
   }, 800)
 
-  const timer = setInterval(() => {
+  timer = setInterval(() => {
     timeLeft.value--
     if (timeLeft.value <= 0) {
       clearInterval(timer)
+      timer = null
       endGame()
     }
   }, 1000)
@@ -134,6 +136,10 @@ function showCatchEffect(x, y) {
 function endGame() {
   clearInterval(gameLoop)
   clearInterval(ballSpawnInterval)
+  clearInterval(timer)
+  gameLoop = null
+  ballSpawnInterval = null
+  timer = null
   gameEnded.value = true
 }
 
@@ -150,6 +156,10 @@ function confirmResult() {
 onUnmounted(() => {
   clearInterval(gameLoop)
   clearInterval(ballSpawnInterval)
+  clearInterval(timer)
+  gameLoop = null
+  ballSpawnInterval = null
+  timer = null
 })
 </script>
 
